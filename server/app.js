@@ -7,7 +7,10 @@ const path = require("path");
 
 const connectDB = require("./config/db");
 
+// ==========================================
 // Routes
+// ==========================================
+
 const expenseRoutes = require("./routes/expenseRoutes");
 const authRoutes = require("./routes/authRoutes");
 const budgetRoutes = require("./routes/budgetRoutes");
@@ -20,27 +23,68 @@ const notificationRoutes = require("./routes/notificationRoutes");
 const aiChatRoutes = require("./routes/aiChatRoutes");
 const reportRoutes = require("./routes/reportRoutes");
 
-// Debug (Remove Later)
-console.log("Gemini Key Loaded:", !!process.env.GEMINI_API_KEY);
-console.log(
-  "Gemini Key Prefix:",
-  process.env.GEMINI_API_KEY?.substring(0, 10)
-);
-
+// ==========================================
 // Connect Database
+// ==========================================
+
 connectDB();
 
 const app = express();
 
 // ==========================================
-// Middleware
+// CORS
 // ==========================================
 
-app.use(cors());
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://smart-expense-tracker-jr9p.onrender.com",
+];
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // Allow requests without an Origin
+      // such as Postman or server-to-server requests
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
+
+    methods: [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
+
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+    ],
+
+    credentials: true,
+  })
+);
+
+// ==========================================
+// Body Parser Middleware
+// ==========================================
 
 app.use(express.json());
 
-app.use(express.urlencoded({ extended: true }));
+app.use(
+  express.urlencoded({
+    extended: true,
+  })
+);
 
 // ==========================================
 // Serve Uploaded Images
@@ -56,19 +100,26 @@ app.use(
 // ==========================================
 
 app.use("/api/auth", authRoutes);
+
 app.use("/api/expenses", expenseRoutes);
+
 app.use("/api/budget", budgetRoutes);
+
 app.use("/api/income", incomeRoutes);
+
 app.use("/api/users", userRoutes);
+
 app.use("/api/analytics", analyticsRoutes);
+
 app.use("/api/ai", aiRoutes);
+
 app.use("/api/receipt", receiptRoutes);
+
 app.use("/api/notifications", notificationRoutes);
+
 app.use("/api/chat", aiChatRoutes);
-app.use(
-  "/api/report",
-  reportRoutes
-);
+
+app.use("/api/report", reportRoutes);
 
 // ==========================================
 // Home Route
