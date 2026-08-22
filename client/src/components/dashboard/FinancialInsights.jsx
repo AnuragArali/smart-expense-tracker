@@ -1,0 +1,132 @@
+import {
+  TrendingUp,
+  TrendingDown,
+  BadgeIndianRupee,
+  CalendarDays,
+} from "lucide-react";
+
+function FinancialInsights({ expenses }) {
+  if (expenses.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl shadow-lg p-6">
+        <h2 className="text-xl font-semibold mb-4">
+          Financial Insights
+        </h2>
+
+        <p className="text-slate-500">
+          Add some expenses to view analytics.
+        </p>
+      </div>
+    );
+  }
+
+  const highestExpense = expenses.reduce((max, expense) =>
+    expense.amount > max.amount ? expense : max
+  );
+
+  const lowestExpense = expenses.reduce((min, expense) =>
+    expense.amount < min.amount ? expense : min
+  );
+
+  const totalSpent = expenses.reduce(
+    (sum, expense) => sum + expense.amount,
+    0
+  );
+
+  const averageExpense = totalSpent / expenses.length;
+
+  const categoryCount = {};
+
+  expenses.forEach((expense) => {
+    categoryCount[expense.category] =
+      (categoryCount[expense.category] || 0) + 1;
+  });
+
+  const mostUsedCategory = Object.keys(categoryCount).reduce(
+    (a, b) =>
+      categoryCount[a] > categoryCount[b] ? a : b
+  );
+
+  const insights = [
+    {
+      title: "Highest Expense",
+      value: `₹${highestExpense.amount}`,
+      subtitle: highestExpense.title,
+      icon: TrendingUp,
+      color: "text-red-600",
+    },
+    {
+      title: "Lowest Expense",
+      value: `₹${lowestExpense.amount}`,
+      subtitle: lowestExpense.title,
+      icon: TrendingDown,
+      color: "text-green-600",
+    },
+    {
+      title: "Average Expense",
+      value: `₹${averageExpense.toFixed(0)}`,
+      subtitle: "Per transaction",
+      icon: BadgeIndianRupee,
+      color: "text-blue-600",
+    },
+    {
+      title: "Top Category",
+      value: mostUsedCategory,
+      subtitle: `${categoryCount[mostUsedCategory]} transactions`,
+      icon: CalendarDays,
+      color: "text-violet-600",
+    },
+  ];
+
+  return (
+    <div className="bg-white rounded-2xl shadow-lg p-6">
+
+      <h2 className="text-xl font-semibold mb-6">
+        Financial Insights
+      </h2>
+
+      <div className="grid md:grid-cols-2 gap-6">
+
+        {insights.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <div
+              key={item.title}
+              className="border rounded-xl p-5"
+            >
+              <div className="flex justify-between items-center">
+
+                <div>
+
+                  <p className="text-sm text-slate-500">
+                    {item.title}
+                  </p>
+
+                  <h3 className="text-2xl font-bold mt-2">
+                    {item.value}
+                  </h3>
+
+                  <p className="text-sm text-slate-500 mt-2">
+                    {item.subtitle}
+                  </p>
+
+                </div>
+
+                <Icon
+                  size={32}
+                  className={item.color}
+                />
+
+              </div>
+            </div>
+          );
+        })}
+
+      </div>
+
+    </div>
+  );
+}
+
+export default FinancialInsights;
