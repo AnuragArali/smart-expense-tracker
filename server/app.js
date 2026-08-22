@@ -24,10 +24,8 @@ const aiChatRoutes = require("./routes/aiChatRoutes");
 const reportRoutes = require("./routes/reportRoutes");
 
 // ==========================================
-// Connect Database
+// App
 // ==========================================
-
-connectDB();
 
 const app = express();
 
@@ -35,44 +33,34 @@ const app = express();
 // CORS
 // ==========================================
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "https://smart-expense-tracker-jr9p.onrender.com",
-];
+const corsOptions = {
+  origin: [
+    "http://localhost:5173",
+    "https://smart-expense-tracker-jr9p.onrender.com",
+  ],
 
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      // Allow requests without an Origin
-      // such as Postman or server-to-server requests
-      if (!origin) {
-        return callback(null, true);
-      }
+  credentials: true,
 
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
+  methods: [
+    "GET",
+    "POST",
+    "PUT",
+    "PATCH",
+    "DELETE",
+    "OPTIONS",
+  ],
 
-      return callback(new Error("Not allowed by CORS"));
-    },
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+  ],
+};
 
-    methods: [
-      "GET",
-      "POST",
-      "PUT",
-      "PATCH",
-      "DELETE",
-      "OPTIONS",
-    ],
+// Enable CORS
+app.use(cors(corsOptions));
 
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-    ],
-
-    credentials: true,
-  })
-);
+// Explicitly handle preflight requests
+app.options(/.*/, cors(corsOptions));
 
 // ==========================================
 // Body Parser Middleware
@@ -85,6 +73,12 @@ app.use(
     extended: true,
   })
 );
+
+// ==========================================
+// Connect Database
+// ==========================================
+
+connectDB();
 
 // ==========================================
 // Serve Uploaded Images
@@ -126,7 +120,23 @@ app.use("/api/report", reportRoutes);
 // ==========================================
 
 app.get("/", (req, res) => {
-  res.send("Expense Tracker API is running...");
+  res.json({
+    success: true,
+    message: "Expense Tracker API is running...",
+  });
+});
+
+// ==========================================
+// Error Handler
+// ==========================================
+
+app.use((err, req, res, next) => {
+  console.error("Server Error:", err);
+
+  res.status(500).json({
+    success: false,
+    message: "Internal server error",
+  });
 });
 
 // ==========================================
@@ -136,5 +146,8 @@ app.get("/", (req, res) => {
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, "0.0.0.0", () => {
+  console.log("=================================");
+  console.log("🚀 Expense Tracker API Started");
   console.log(`🚀 Server running on port ${PORT}`);
+  console.log("=================================");
 });
