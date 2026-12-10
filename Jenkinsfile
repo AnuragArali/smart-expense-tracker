@@ -13,11 +13,13 @@ pipeline {
       defaultValue: false,
       description: 'Deploy containers with Docker Compose after build and tests pass'
     )
+
     string(
       name: 'CLIENT_PORT',
       defaultValue: '80',
       description: 'Host port mapped to the frontend Nginx container'
     )
+
     string(
       name: 'SERVER_PORT',
       defaultValue: '5000',
@@ -31,37 +33,37 @@ pipeline {
   }
 
   stages {
+
     stage('Checkout') {
       steps {
         checkout scm
       }
     }
 
+    stage('Verify Node and npm') {
+      steps {
+        bat '''
+          "C:/Program Files/nodejs/node.exe" --version
+          call "C:/Program Files/nodejs/npm.cmd" --version
+        '''
+      }
+    }
+
     stage('Install Dependencies') {
       parallel {
+
         stage('Install Server') {
           steps {
             dir('server') {
-              script {
-                if (isUnix()) {
-                  sh 'npm ci'
-                } else {
-                  bat 'npm ci'
-                }
-              }
+              bat 'call "C:/Program Files/nodejs/npm.cmd" ci'
             }
           }
         }
+
         stage('Install Client') {
           steps {
             dir('client') {
-              script {
-                if (isUnix()) {
-                  sh 'npm ci'
-                } else {
-                  bat 'npm ci'
-                }
-              }
+              bat 'call "C:/Program Files/nodejs/npm.cmd" ci'
             }
           }
         }
@@ -70,29 +72,24 @@ pipeline {
 
     stage('Lint & Test') {
       parallel {
+
         stage('Client Lint') {
           steps {
             dir('client') {
-              script {
-                if (isUnix()) {
-                  sh 'npm run lint'
-                } else {
-                  bat 'npm run lint'
-                }
-              }
+              bat 'call "C:/Program Files/nodejs/npm.cmd" run lint'
             }
           }
         }
+
         stage('Server Tests') {
           steps {
             dir('server') {
-              script {
-                if (isUnix()) {
-                  sh 'node -e "require(\'./app.js\')" && npm test'
-                } else {
-                  bat 'node -e "require(\'./app.js\')" && npm test'
-                }
-              }
+              bat '''
+                "C:/Program Files/nodejs/node.exe" -e "require('./app.js')"
+                if errorlevel 1 exit /b 1
+
+                call "C:/Program Files/nodejs/npm.cmd" test
+              '''
             }
           }
         }
@@ -102,15 +99,14 @@ pipeline {
     stage('Build Client') {
       steps {
         dir('client') {
-          script {
-            if (isUnix()) {
-              sh 'npm run build'
-            } else {
-              bat 'npm run build'
-            }
-          }
+          bat 'call "C:/Program Files/nodejs/npm.cmd" run build'
         }
-        archiveArtifacts artifacts: 'client/dist/**', fingerprint: true, allowEmptyArchive: false
+
+        archiveArtifacts(
+          artifacts: 'client/dist/**',
+          fingerprint: true,
+          allowEmptyArchive: false
+        )
       }
     }
 
@@ -122,11 +118,13 @@ pipeline {
           branch 'master'
         }
       }
+
       steps {
         script {
-          def hasDocker = isUnix()
-            ? (sh(script: 'command -v docker >/dev/null 2>&1', returnStatus: true) == 0)
-            : (bat(script: '@where docker >nul 2>nul', returnStatus: true) == 0)
+          def hasDocker = bat(
+            script: '@where docker >nul 2>nul',
+            returnStatus: true
+          ) == 0
 
           if (!hasDocker) {
             echo 'Docker is not installed on this Jenkins agent; skipping container deployment.'
@@ -137,19 +135,13 @@ pipeline {
             string(credentialsId: 'jwt-secret', variable: 'JWT_SECRET'),
             string(credentialsId: 'gemini-api-key', variable: 'GEMINI_API_KEY')
           ]) {
-            if (isUnix()) {
-              sh '''
-                docker compose build
-                docker compose up -d --remove-orphans
-                sleep 5
-                curl -fsS http://127.0.0.1:${SERVER_PORT}/api/health
-              '''
-            } else {
-              bat '''
-                docker compose build
-                docker compose up -d --remove-orphans
-              '''
-            }
+            bat '''
+              docker compose build
+              if errorlevel 1 exit /b 1
+
+              docker compose up -d --remove-orphans
+              if errorlevel 1 exit /b 1
+            '''
           }
         }
       }
@@ -158,13 +150,23 @@ pipeline {
 
   post {
     success {
-      echo 'Pipeline succeeded: lint, tests, build, and deployment checks passed.'
+      echo 'Pipeline succeeded: dependencies, lint, tests, and frontend build passed.'
     }
+
     failure {
       echo 'Pipeline failed. Review stage logs above.'
     }
+
     always {
-      cleanWs(cleanWhenNotBuilt: false, deleteDirs: true, disableDeferredWipeout: true, notFailBuild: true, patterns: [[pattern: 'client/dist/**', type: 'INCLUDE']])
+      cleanWs(
+        cleanWhenNotBuilt: false,
+        deleteDirs: true,
+        disableDeferredWipeout: true,
+        notFailBuild: true,
+        patterns: [
+          [pattern: 'client/dist/**', type: 'INCLUDE']
+        ]
+      )
     }
   }
 }
