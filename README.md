@@ -113,3 +113,8 @@ curl http://localhost:5000/api/health
    - Client ESLint & server tests
    - Client Vite production build & artifact archiving (`client/dist/**`)
    - Docker Compose build, deployment, and `/api/health` verification
+   ## Jenkins CI/CD Test
+
+This project uses Jenkins for continuous integration and automated builds.
+
+Last updated: Testing automatic GitHub integration.
