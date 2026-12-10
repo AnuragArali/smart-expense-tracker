@@ -33,7 +33,6 @@ pipeline {
         // 3. Install dependencies
         stage('Install Dependencies') {
             parallel {
-
                 stage('Install Server') {
                     steps {
                         dir('server') {
@@ -55,7 +54,6 @@ pipeline {
         // 4. Lint and test
         stage('Lint and Test') {
             parallel {
-
                 stage('Client Lint') {
                     steps {
                         dir('client') {
@@ -95,7 +93,7 @@ pipeline {
             }
         }
 
-        // 6. Deploy to Vercel
+        // 6. Deploy frontend to Vercel
         stage('Deploy to Vercel') {
             steps {
                 withCredentials([
@@ -111,16 +109,33 @@ pipeline {
                 }
             }
         }
+
+        // 7. Deploy backend to Render
+        stage('Deploy Backend to Render') {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'render-deploy-hook',
+                        variable: 'RENDER_DEPLOY_HOOK'
+                    )
+                ]) {
+                    bat '''
+                        curl.exe --fail --silent --show-error --request POST "%RENDER_DEPLOY_HOOK%"
+                        if errorlevel 1 exit /b 1
+                    '''
+                }
+            }
+        }
     }
 
     post {
 
         success {
-            echo 'SUCCESS: Tests passed, frontend built, and Vercel deployment triggered.'
+            echo 'SUCCESS: Tests passed. Vercel frontend and Render backend deployment hooks triggered.'
         }
 
         failure {
-            echo 'FAILED: Check the Jenkins console output for errors.'
+            echo 'FAILED: Check Jenkins console output for errors.'
         }
 
         always {
